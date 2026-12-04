@@ -1,0 +1,52 @@
+$nomention
+
+$var[lfFrom;auto]
+$var[lfTo;en]
+
+$try
+$var[ivl;$getAttachments[0]]
+$catch
+$endtry
+
+$if[$noMentionMessage[1]!=$removeLinks[$noMentionMessage[1]]]
+$var[linklens;$noMentionMessage[1]]
+$elseif[$var[ivl]!=]
+$var[linklens;$var[ivl]]
+$endif
+
+$onlyIf[$var[linklens]!=;Upload a valid photo, or: `$commandTrigger <Image URL>`]
+$try
+$httpGet[https://api.vgjr.top/tools/translateImage?url=$url[Encode;$var[linklens]]&from=$var[lfFrom]&to=$var[lfTo]]
+
+$if[$httpStatus!=200]
+$c[Always 200 no matter what, except when its down it would return either 520 or 502.]
+$var[lkverr;Failed to fetch API.]
+$elseif[$httpResult[error]!=]
+$var[lkverr;Error: $httpResult[error]]
+$elseif[$httpResult[data;ocr_text]==]
+$var[lkverr;No text appears]
+$endif
+$catch
+$var[lkverr;Can't process this.
+$error[message]]
+$endtry
+
+$if[$var[lkverr]!=]
+$var[lkverr]
+$else
+$author[OCR]
+$authorIcon[$authorAvatar?size=1024]
+$color[a09fff]
+$addField[Text;```
+$cropText[$httpResult[data;ocr_text];1010;...]
+```;false]
+$if[$httpResult[data;translated_text]!=]
+$addField[Translated Text;```
+$cropText[$httpResult[data;translated_text];1010;...]
+```;false]
+$endif
+$addField[Metadata;$httpResult[data;image_size;0]x$httpResult[data;image_size;1]
+$httpResult[data;overlay_mime_type];true]
+$image[$httpResult[data;overlay_image]]
+$addTimestamp
+$endif
